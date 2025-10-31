@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>Sofia - Assistente de Voz</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            color: #fff;
+            min-height: 100vh;
+            overflow-x: hidden;
+            display: flex;
+            flex-direction: column;
+            padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+        }
+        
+        .container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            padding: 20px;
+            max-width: 600px;
+            margin: 0 auto;
+            width: 100%;
+        }
+        
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding-top: 20px;
+        }
+        
+        .title {
+            font-size: 36px;
+            font-weight: bold;
+            color: #f97316;
+            margin-bottom: 5px;
+        }
+        
+        .subtitle {
+            font-size: 16px;
+            color: #94a3b8;
+        }
+        
+        .status-container {
+            text-align: center;
+            margin-bottom: 20px;
+            min-height: 150px;
+        }
+        
+        .listening-indicator {
+            width: 100px;
+            height: 100px;
+            margin: 0 auto 15px;
+            position: relative;
+            display: none;
+        }
+        
+        .listening-indicator.active {
+            display: block;
+        }
+        
+        .pulse {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            background: #f97316;
+            opacity: 0.3;
+            animation: pulse 1.5s ease-out infinite;
+        }
+        
+        .pulse:nth-child(2) {
+            animation-delay: 0.5s;
+        }
+        
+        .pulse:nth-child(3) {
+            animation-delay: 1s;
+        }
+        
+        @keyframes pulse {
+            0% {
+                transform: scale(0.8);
+                opacity: 0.5;
+            }
+            50% {
+                transform: scale(1.2);
+                opacity: 0.3;
+            }
+            100% {
+                transform: scale(1.5);
+                opacity: 0;
+            }
+        }
+        
+        .mic-icon {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 40px;
+        }
+        
+        .status-text {
+            font-size: 18px;
+            color: #94a3b8;
+            margin-bottom: 15px;
+            line-height: 1.4;
+        }
+        
+        .message-box {
+            background: #2d3748;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            display: none;
+            animation: slideIn 0.3s ease-out;
+        }
+        
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .message-box.show {
+            display: block;
+        }
+        
+        .message-box.sofia {
+            background: #f97316;
+        }
+        
+        .message-label {
+            font-size: 12px;
+            font-weight: bold;
+            margin-bottom: 5px;
+            opacity: 0.8;
+        }
+        
+        .message-text {
+            font-size: 16px;
+            line-height: 1.4;
+        }
+        
+        .main-button {
+            background: #f97316;
+            color: white;
+            border: none;
+            padding: 20px;
+            border-radius: 15px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: auto;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            transition: all 0.3s;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+            touch-action: manipulation;
+        }
+        
+        .main-button:active {
+            transform: scale(0.95);
+        }
+        
+        .main-button.listening {
+            background: #dc2626;
+        }
+        
+        .main-button:disabled {
+            background: #4b5563;
+            cursor: not-allowed;
+            opacity: 0.6;
+        }
+        
+        .button-icon {
+            font-size: 24px;
+        }
+        
+        .instructions {
+            background: #2d3748;
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 15px;
+            text-align: center;
+        }
+        
+        .instructions-text {
+            font-size: 12px;
+            color: #94a3b8;
+            margin-bottom: 5px;
+            line-height: 1.4;
+        }
+        
+        .alert {
+            background: #dc2626;
+            color: white;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            display: none;
+            animation: slideIn 0.3s ease-out;
+        }
+        
+        .alert.show {
+            display: block;
+        }
+        
+        .alert.warning {
+            background: #f59e0b;
+        }
+        
+        .alert.success {
+            background: #10b981;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="title">🎤 Sofia</div>
+            <div class="subtitle">Assistente de Voz</div>
+        </div>
+
+        <div id="alert" class="alert"></div>
+
+        <div class="status-container">
+            <div id="listeningIndicator" class="listening-indicator">
+                <div class="pulse"></div>
+                <div class="pulse"></div>
+                <div class="pulse"></div>
+                <div class="mic-icon">🎤</div>
+            </div>
+            <div id="statusText" class="status-text">⏸️ Toque no botão para começar</div>
+        </div>
+
+        <div id="userMessage" class="message-box">
+            <div class="message-label">Você disse:</div>
+            <div id="userText" class="message-text"></div>
+        </div>
+
+        <div id="sofiaMessage" class="message-box sofia">
+            <div class="message-label">Sofia:</div>
+            <div id="sofiaText" class="message-text"></div>
+        </div>
+
+        <button id="mainButton" class="main-button">
+            <span class="button-icon">🎤</span>
+            <span>Iniciar Escuta</span>
+        </button>
+
+        <div class="instructions">
+            <div class="instructions-text">💡 Dica: Diga "OK Sofia" seguido do seu comando</div>
+            <div class="instructions-text">Exemplos: "OK Sofia, qual minha agenda?"</div>
+        </div>
+    </div>
+
+    <script>
+        // ALTERE ESTE IP PARA O IP DO SEU COMPUTADOR
+        const BACKEND_URL = 'http://192.168.3.13:8000';
+        
+        let recognition = null;
+        let isListening = false;
+        let isProcessing = false;
+        let isSpeaking = false;
+
+        // Elementos DOM
+        const mainButton = document.getElementById('mainButton');
+        const statusText = document.getElementById('statusText');
+        const listeningIndicator = document.getElementById('listeningIndicator');
+        const userMessage = document.getElementById('userMessage');
+        const userText = document.getElementById('userText');
+        const sofiaMessage = document.getElementById('sofiaMessage');
+        const sofiaText = document.getElementById('sofiaText');
+        const alert = document.getElementById('alert');
+
+        // Inicializar Web Speech API
+        function initSpeechRecognition() {
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            
+            if (!SpeechRecognition) {
+                showAlert('❌ Navegador não suporta reconhecimento de voz. Use Chrome ou Edge.', 'error');
+                mainButton.disabled = true;
+                return false;
+            }
+
+            recognition = new SpeechRecognition();
+            recognition.lang = 'pt-BR';
+            recognition.continuous = true;
+            recognition.interimResults = true;
+
+            recognition.onstart = () => {
+                console.log('🎤 Escuta iniciada');
+                isListening = true;
+                updateUI();
+            };
+
+            recognition.onend = () => {
+                console.log('🛑 Escuta finalizada');
+                isListening = false;
+                updateUI();
+                
+                // Reiniciar automaticamente se não estiver processando
+                if (!isProcessing && !isSpeaking && mainButton.classList.contains('listening')) {
+                    setTimeout(() => startListening(), 500);
+                }
+            };
+
+            recognition.onresult = (event) => {
+                const result = event.results[event.results.length - 1];
+                if (result.isFinal) {
+                    const text = result[0].transcript;
+                    console.log('🗣️ Reconhecido:', text);
+                    handleSpeechResult(text);
+                }
+            };
+
+            recognition.onerror = (event) => {
+                console.error('❌ Erro:', event.error);
+                if (event.error === 'not-allowed') {
+                    showAlert('❌ Permissão de microfone negada. Permita o acesso nas configurações.', 'error');
+                    stopListening();
+                } else if (event.error !== 'no-speech' && event.error !== 'aborted') {
+                    showAlert('⚠️ Erro no reconhecimento: ' + event.error, 'warning');
+                }
+            };
+
+            showAlert('✅ Sofia pronta! Toque no botão para começar.', 'success');
+            setTimeout(() => hideAlert(), 3000);
+            return true;
+        }
+
+        function handleSpeechResult(text) {
+            userText.textContent = text;
+            userMessage.classList.add('show');
+
+            const lowerText = text.toLowerCase();
+            if (lowerText.includes('ok sofia') || lowerText.includes('oi sofia') || lowerText.includes('hey sofia')) {
+                let command = lowerText
+                    .replace('ok sofia', '')
+                    .replace('oi sofia', '')
+                    .replace('hey sofia', '')
+                    .trim();
+                
+                if (command) {
+                    processCommand(command);
+                } else {
+                    speakResponse('Olá! Como posso ajudar?');
+                }
+            }
+        }
+
+        async function processCommand(command) {
+            isProcessing = true;
+            updateUI();
+            
+            try {
+                const response = await fetch(BACKEND_URL + '/api/sofia/process/', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        command: command,
+                        user_id: 1,
+                    }),
+                });
+
+                if (!response.ok) {
+                    throw new Error('Erro na resposta do servidor');
+                }
+
+                const data = await response.json();
+                const responseText = data.response || 'Desculpe, não entendi.';
+                
+                sofiaText.textContent = responseText;
+                sofiaMessage.classList.add('show');
+                speakResponse(responseText);
+                
+            } catch (error) {
+                console.error('Erro ao processar comando:', error);
+                const errorMsg = 'Desculpe, não consegui processar seu comando. Verifique se o servidor está rodando.';
+                sofiaText.textContent = errorMsg;
+                sofiaMessage.classList.add('show');
+                speakResponse(errorMsg);
+                showAlert('⚠️ Erro ao conectar com o servidor', 'warning');
+            } finally {
+                isProcessing = false;
+                updateUI();
+            }
+        }
+
+        function speakResponse(text) {
+            isSpeaking = true;
+            updateUI();
+            
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.lang = 'pt-BR';
+            utterance.rate = 0.9;
+            utterance.pitch = 1.0;
+            
+            utterance.onend = () => {
+                isSpeaking = false;
+                updateUI();
+            };
+            
+            utterance.onerror = () => {
+                isSpeaking = false;
+                updateUI();
+            };
+            
+            speechSynthesis.speak(utterance);
+        }
+
+        function startListening() {
+            if (recognition && !isListening) {
+                try {
+                    recognition.start();
+                } catch (error) {
+                    console.error('Erro ao iniciar:', error);
+                }
+            }
+        }
+
+        function stopListening() {
+            if (recognition && isListening) {
+                recognition.stop();
+            }
+        }
+
+        function updateUI() {
+            if (isListening) {
+                statusText.textContent = '🎤 Escutando... Diga "OK Sofia"';
+                listeningIndicator.classList.add('active');
+                mainButton.classList.add('listening');
+                mainButton.innerHTML = '<span class="button-icon">⏹️</span><span>Parar Escuta</span>';
+            } else if (isProcessing) {
+                statusText.textContent = '🤖 Processando...';
+                listeningIndicator.classList.remove('active');
+            } else if (isSpeaking) {
+                statusText.textContent = '🗣️ Respondendo...';
+                listeningIndicator.classList.remove('active');
+            } else {
+                statusText.textContent = '⏸️ Pausado - Toque para continuar';
+                listeningIndicator.classList.remove('active');
+                mainButton.classList.remove('listening');
+                mainButton.innerHTML = '<span class="button-icon">🎤</span><span>Iniciar Escuta</span>';
+            }
+            
+            mainButton.disabled = isProcessing || isSpeaking;
+        }
+
+        function showAlert(message, type = 'error') {
+            alert.textContent = message;
+            alert.className = 'alert show ' + type;
+        }
+
+        function hideAlert() {
+            alert.classList.remove('show');
+        }
+
+        // Event listeners
+        mainButton.addEventListener('click', () => {
+            if (isListening) {
+                stopListening();
+            } else {
+                startListening();
+            }
+        });
+
+        // Inicializar quando a página carregar
+        window.addEventListener('load', () => {
+            console.log('📱 Sofia Mobile carregada');
+            if (initSpeechRecognition()) {
+                console.log('✅ Sofia pronta!');
+            }
+        });
+
+        // Prevenir zoom no iOS
+        document.addEventListener('gesturestart', function (e) {
+            e.preventDefault();
+        });
+    </script>
+</body>
+</html>
+

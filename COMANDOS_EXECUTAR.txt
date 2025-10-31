@@ -1,0 +1,49 @@
+COPIE E COLE ESTES COMANDOS NO TERMINAL:
+==========================================
+
+cd /home/cyberforce/Documentos/TAREFAS_TASK\ CYBER/sofia-app
+
+# Limpar Git anterior
+rm -rf .git
+
+# Inicializar
+git init
+
+# Configurar usuário
+git config user.name "soadmma"
+git config user.email "soadmma@users.noreply.github.com"
+
+# Adicionar arquivos
+git add .
+
+# Criar commit
+git commit -m "🎉 Sofia Mobile - Assistente de Voz Inteligente"
+
+# Adicionar remote
+git remote add origin https://github.com/soadmma/sofia-mobile.git
+
+# Renomear branch
+git branch -M main
+
+# Fazer push
+git push -u origin main
+
+==========================================
+QUANDO PEDIR CREDENCIAIS:
+==========================================
+
+Username: soadmma
+Password: [COLE O TOKEN AQUI - NÃO A SENHA!]
+
+==========================================
+CRIAR TOKEN:
+==========================================
+
+1. Acesse: https://github.com/settings/tokens
+2. Clique em "Generate new token (classic)"
+3. Marque "repo"
+4. Copie o token
+5. Use no lugar da senha
+
+==========================================
+
